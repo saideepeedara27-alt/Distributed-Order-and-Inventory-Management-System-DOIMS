@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Distributed Order and Inventory Management System</title>
+  <style>
+    :root {
+      --bg: #f6f7f4;
+      --panel: #ffffff;
+      --ink: #1e2528;
+      --muted: #68747a;
+      --line: #d9dfdc;
+      --green: #0d6b57;
+      --blue: #2563eb;
+      --amber: #b7791f;
+      --red: #b42318;
+      --soft-green: #e6f4ef;
+      --soft-blue: #eaf1ff;
+      --soft-amber: #fff4dc;
+      --soft-red: #feeceb;
+      --shadow: 0 16px 40px rgba(30, 37, 40, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.45;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      border-radius: 6px;
+      background: var(--green);
+      color: #fff;
+      cursor: pointer;
+      min-height: 40px;
+      padding: 0 14px;
+      font-weight: 700;
+    }
+
+    button.secondary {
+      background: #263238;
+    }
+
+    button.warning {
+      background: var(--amber);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    input,
+    select {
+      width: 100%;
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--ink);
+      padding: 0 10px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .shell {
+      width: min(1180px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 22px 0 34px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.25rem, 2vw, 1.8rem);
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .timestamp {
+      color: var(--muted);
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .metric,
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .metric {
+      min-height: 84px;
+      padding: 13px;
+      display: grid;
+      align-content: space-between;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .metric strong {
+      font-size: 1.8rem;
+      line-height: 1;
+    }
+
+    .workbench {
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      overflow: hidden;
+    }
+
+    .panel header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      padding: 13px 15px;
+    }
+
+    .panel h2 {
+      margin: 0;
+      font-size: 0.98rem;
+      letter-spacing: 0;
+    }
+
+    .panel-body {
+      padding: 15px;
+    }
+
+    .stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 11px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .status-line {
+      min-height: 20px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--line);
+      padding: 11px 12px;
+      text-align: left;
+      vertical-align: middle;
+      font-size: 0.9rem;
+      overflow-wrap: anywhere;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0;
+      background: #fbfcfb;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 78px;
+      min-height: 26px;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+
+    .badge.PLACED {
+      color: var(--green);
+      background: var(--soft-green);
+    }
+
+    .badge.PENDING {
+      color: var(--blue);
+      background: var(--soft-blue);
+    }
+
+    .badge.FAILED {
+      color: var(--red);
+      background: var(--soft-red);
+    }
+
+    .badge.CANCELLED {
+      color: var(--amber);
+      background: var(--soft-amber);
+    }
+
+    .mini-action {
+      min-height: 32px;
+      padding: 0 10px;
+      font-size: 0.8rem;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .empty {
+      color: var(--muted);
+      padding: 22px;
+      text-align: center;
+    }
+
+    @media (max-width: 920px) {
+      .metrics,
+      .workbench {
+        grid-template-columns: 1fr;
+      }
+
+      .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .shell {
+        width: min(100% - 18px, 1180px);
+        padding-top: 14px;
+      }
+
+      .topbar,
+      .panel header,
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar,
+      .panel header {
+        display: grid;
+        align-items: start;
+      }
+
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+
+      th,
+      td {
+        padding: 10px;
+        font-size: 0.84rem;
+      }
+
+      .timestamp {
+        white-space: normal;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="topbar">
+      <h1>Distributed Order and Inventory Management System</h1>
+      <div class="timestamp" id="updatedAt">Loading</div>
+    </section>
+
+    <section class="metrics" aria-label="Order status totals">
+      <div class="metric"><span>Total</span><strong id="totalOrders">0</strong></div>
+      <div class="metric"><span>Placed</span><strong id="placedOrders">0</strong></div>
+      <div class="metric"><span>Pending</span><strong id="pendingOrders">0</strong></div>
+      <div class="metric"><span>Failed</span><strong id="failedOrders">0</strong></div>
+      <div class="metric"><span>Cancelled</span><strong id="cancelledOrders">0</strong></div>
+    </section>
+
+    <section class="workbench">
+      <div class="stack">
+        <section class="panel">
+          <header>
+            <h2>Place Order</h2>
+          </header>
+          <div class="panel-body">
+            <form id="orderForm" class="form-grid">
+              <label>Customer ID
+                <input name="customerId" autocomplete="off" value="customer-1001" required>
+              </label>
+              <label>Product
+                <select name="productId" required></select>
+              </label>
+              <label>Quantity
+                <input name="quantity" type="number" min="1" value="1" required>
+              </label>
+              <button type="submit">Place Order</button>
+              <div class="status-line" id="orderStatus"></div>
+            </form>
+          </div>
+        </section>
+
+        <section class="panel">
+          <header>
+            <h2>Create Product</h2>
+          </header>
+          <div class="panel-body">
+            <form id="productForm" class="form-grid">
+              <label>SKU
+                <input name="sku" autocomplete="off" placeholder="SKU-001" required>
+              </label>
+              <label>Name
+                <input name="name" autocomplete="off" placeholder="Product name" required>
+              </label>
+              <label>Initial Stock
+                <input name="stock" type="number" min="0" value="10" required>
+              </label>
+              <button type="submit" class="secondary">Create Product</button>
+              <div class="status-line" id="productStatus"></div>
+            </form>
+          </div>
+        </section>
+
+        <section class="panel">
+          <header>
+            <h2>Adjust Stock</h2>
+          </header>
+          <div class="panel-body">
+            <form id="stockForm" class="form-grid">
+              <label>Product
+                <select name="productId" required></select>
+              </label>
+              <label>Delta
+                <input name="delta" type="number" value="5" required>
+              </label>
+              <button type="submit" class="warning">Adjust Stock</button>
+              <div class="status-line" id="stockStatus"></div>
+            </form>
+          </div>
+        </section>
+      </div>
+
+      <div class="stack">
+        <section class="panel">
+          <header>
+            <h2>Inventory</h2>
+            <button id="refreshButton" class="secondary" type="button">Refresh</button>
+          </header>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 72px;">ID</th>
+                  <th>SKU</th>
+                  <th>Name</th>
+                  <th style="width: 110px;">Stock</th>
+                </tr>
+              </thead>
+              <tbody id="productRows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <header>
+            <h2>Recent Orders</h2>
+          </header>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 210px;">Order</th>
+                  <th>Customer</th>
+                  <th>Product</th>
+                  <th style="width: 76px;">Qty</th>
+                  <th style="width: 112px;">Status</th>
+                  <th>Reason</th>
+                  <th style="width: 92px;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="orderRows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      products: []
+    };
+
+    const els = {
+      totalOrders: document.querySelector('#totalOrders'),
+      placedOrders: document.querySelector('#placedOrders'),
+      pendingOrders: document.querySelector('#pendingOrders'),
+      failedOrders: document.querySelector('#failedOrders'),
+      cancelledOrders: document.querySelector('#cancelledOrders'),
+      updatedAt: document.querySelector('#updatedAt'),
+      productRows: document.querySelector('#productRows'),
+      orderRows: document.querySelector('#orderRows'),
+      orderForm: document.querySelector('#orderForm'),
+      productForm: document.querySelector('#productForm'),
+      stockForm: document.querySelector('#stockForm'),
+      orderStatus: document.querySelector('#orderStatus'),
+      productStatus: document.querySelector('#productStatus'),
+      stockStatus: document.querySelector('#stockStatus'),
+      refreshButton: document.querySelector('#refreshButton')
+    };
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        headers: { 'Content-Type': 'application/json' },
+        ...options
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        const message = body.details?.join(', ') || body.error || 'Request failed';
+        throw new Error(message);
+      }
+      return body;
+    }
+
+    async function refresh() {
+      const data = await api('/api/dashboard');
+      state.products = data.products;
+
+      els.totalOrders.textContent = data.totalOrders;
+      els.placedOrders.textContent = data.placedOrders;
+      els.pendingOrders.textContent = data.pendingOrders;
+      els.failedOrders.textContent = data.failedOrders;
+      els.cancelledOrders.textContent = data.cancelledOrders;
+      els.updatedAt.textContent = new Date().toLocaleString();
+
+      renderProductSelectors();
+      renderProducts(data.products);
+      renderOrders(data.recentOrders);
+    }
+
+    function renderProductSelectors() {
+      const currentOrderProduct = els.orderForm.productId.value;
+      const currentStockProduct = els.stockForm.productId.value;
+      const options = state.products.map(product => (
+        `<option value="${product.id}">${escapeHtml(product.sku)} - ${escapeHtml(product.name)} (${product.stock} in stock)</option>`
+      )).join('');
+      els.orderForm.productId.innerHTML = options;
+      els.stockForm.productId.innerHTML = options;
+      restoreSelectedProduct(els.orderForm.productId, currentOrderProduct);
+      restoreSelectedProduct(els.stockForm.productId, currentStockProduct);
+    }
+
+    function restoreSelectedProduct(select, productId) {
+      if (!productId || !state.products.some(product => String(product.id) === String(productId))) {
+        return;
+      }
+      select.value = productId;
+    }
+
+    function renderProducts(products) {
+      if (!products.length) {
+        els.productRows.innerHTML = `<tr><td colspan="4" class="empty">No products</td></tr>`;
+        return;
+      }
+
+      els.productRows.innerHTML = products.map(product => `
+        <tr>
+          <td>${product.id}</td>
+          <td>${escapeHtml(product.sku)}</td>
+          <td>${escapeHtml(product.name)}</td>
+          <td><strong>${product.stock}</strong></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderOrders(orders) {
+      if (!orders.length) {
+        els.orderRows.innerHTML = `<tr><td colspan="7" class="empty">No orders</td></tr>`;
+        return;
+      }
+
+      els.orderRows.innerHTML = orders.map(order => {
+        const canCancel = order.status === 'PENDING' || order.status === 'PLACED';
+        return `
+          <tr>
+            <td>${escapeHtml(order.id)}</td>
+            <td>${escapeHtml(order.customerId)}</td>
+            <td>${escapeHtml(productLabel(order.productId))}</td>
+            <td>${order.quantity}</td>
+            <td><span class="badge ${order.status}">${order.status}</span></td>
+            <td class="muted">${escapeHtml(order.statusReason || '')}</td>
+            <td>
+              ${canCancel ? `<button class="mini-action warning" data-cancel="${order.id}" type="button">Cancel</button>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function formJson(form) {
+      return Object.fromEntries(new FormData(form).entries());
+    }
+
+    function productLabel(productId) {
+      const product = state.products.find(item => String(item.id) === String(productId));
+      return product ? `${product.sku} - ${product.name}` : `Product ${productId}`;
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    els.orderForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const data = formJson(event.currentTarget);
+      els.orderStatus.textContent = 'Submitting';
+      try {
+        const order = await api('/api/orders', {
+          method: 'POST',
+          body: JSON.stringify({
+            customerId: data.customerId,
+            productId: Number(data.productId),
+            quantity: Number(data.quantity)
+          })
+        });
+        els.orderStatus.textContent = `Order ${order.status}`;
+        await refresh();
+      } catch (error) {
+        els.orderStatus.textContent = error.message;
+      }
+    });
+
+    els.productForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const data = formJson(event.currentTarget);
+      els.productStatus.textContent = 'Submitting';
+      try {
+        await api('/api/products', {
+          method: 'POST',
+          body: JSON.stringify({
+            sku: data.sku,
+            name: data.name,
+            stock: Number(data.stock)
+          })
+        });
+        event.currentTarget.reset();
+        els.productStatus.textContent = 'Created';
+        await refresh();
+      } catch (error) {
+        els.productStatus.textContent = error.message;
+      }
+    });
+
+    els.stockForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const data = formJson(event.currentTarget);
+      els.stockStatus.textContent = 'Submitting';
+      try {
+        await api(`/api/products/${data.productId}/stock`, {
+          method: 'PATCH',
+          body: JSON.stringify({ delta: Number(data.delta) })
+        });
+        els.stockStatus.textContent = 'Adjusted';
+        await refresh();
+      } catch (error) {
+        els.stockStatus.textContent = error.message;
+      }
+    });
+
+    els.orderRows.addEventListener('click', async event => {
+      const button = event.target.closest('[data-cancel]');
+      if (!button) {
+        return;
+      }
+      button.disabled = true;
+      try {
+        await api(`/api/orders/${button.dataset.cancel}/cancel`, { method: 'POST' });
+        await refresh();
+      } catch (error) {
+        button.disabled = false;
+        alert(error.message);
+      }
+    });
+
+    els.refreshButton.addEventListener('click', refresh);
+    refresh().catch(error => {
+      els.updatedAt.textContent = error.message;
+    });
+    setInterval(() => refresh().catch(() => {}), 2500);
+  </script>
+</body>
+</html>

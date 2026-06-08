@@ -1,0 +1,39 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: distributed-order-inventory-management-system
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/doims}
+    username: ${SPRING_DATASOURCE_USERNAME:doims}
+    password: ${SPRING_DATASOURCE_PASSWORD:doims}
+  data:
+    redis:
+      host: ${SPRING_REDIS_HOST:localhost}
+      port: ${SPRING_REDIS_PORT:6379}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+app:
+  inventory:
+    stream-key: inventory.events
+    consumer-group: inventory-service
+    consumer-name: ${HOSTNAME:local-consumer}
+    max-retries: 3
+    retry-delay-ms: 500
+  stock-cache:
+    ttl-seconds: 60
+
+logging:
+  level:
+    com.doims: INFO
